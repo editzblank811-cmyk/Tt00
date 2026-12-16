@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: telegram-tts-bot
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_API_ID
+        sync: false
+      - key: TELEGRAM_API_HASH
+        sync: false
+      - key: ALLOWED_USERS
+        sync: false
+      - key: LOCAL_BOT_API
+        value: "1"
+      - key: SEND_PART_MB
+        value: "1800"
+      - key: MAX_PART_HOURS
+        value: "1000000"
+      - key: BATCH_CHUNKS
+        value: "2400000000000"
+      - key: SESSION_MINUTES
+        value: "0"
+      - key: TTS_CONCURRENCY
+        value: "4"
+      - key: DEFAULT_VOICE
+        value: hi-IN-MadhurNeural
+      - key: DEFAULT_RATE
+        value: "2.0"
