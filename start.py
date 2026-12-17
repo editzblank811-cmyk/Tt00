@@ -3,6 +3,8 @@ import gc
 import os
 import subprocess
 import threading
+import time
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -34,20 +36,34 @@ for key in ("BOT_TOKEN", "TELEGRAM_API_ID", "TELEGRAM_API_HASH"):
         raise SystemExit(f"Missing environment variable: {key}")
 
 # The API server reads TELEGRAM_API_ID / TELEGRAM_API_HASH from the environment.
-api = subprocess.Popen([
-    "telegram-bot-api", "--local",
-    "--http-ip-address=127.0.0.1", "--http-port=8081",
-    "--dir=/var/lib/telegram-bot-api", "--temp-dir=/tmp",
-])
+os.makedirs("/var/lib/telegram-bot-api", exist_ok=True)
 
 
-def watch_api():
-    code = api.wait()
-    print(f"Local Bot API exited with code {code}; stopping so Render restarts.", flush=True)
-    os._exit(1)
+def keep_api_running():
+    """Start the Local Bot API and restart it if it ever stops."""
+    while True:
+        code = subprocess.call([
+            "telegram-bot-api", "--local",
+            "--http-ip-address=127.0.0.1", "--http-port=8081",
+            "--dir=/var/lib/telegram-bot-api", "--temp-dir=/tmp",
+        ])
+        print(f"Local Bot API exited with code {code}; restarting in 5s.", flush=True)
+        time.sleep(5)
 
 
-threading.Thread(target=watch_api, daemon=True).start()
+def self_ping():
+    """Call our own public URL so the free instance is not put to sleep."""
+    url = os.getenv("RENDER_EXTERNAL_URL")      # set by Render
+    while url:
+        time.sleep(300)
+        try:
+            urllib.request.urlopen(url, timeout=30).close()
+        except Exception as exc:
+            print(f"Self-ping failed: {exc}", flush=True)
+
+
+threading.Thread(target=keep_api_running, daemon=True).start()
+threading.Thread(target=self_ping, daemon=True).start()
 
 import bot  # noqa: E402
 from telegram.ext import ExtBot  # noqa: E402
