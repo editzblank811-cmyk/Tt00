@@ -33,7 +33,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger("tts-bot")
 
 BOT_TOKEN = os.environ["BOT_TOKEN"]
-LOCAL_BOT_API = os.getenv("LOCAL_BOT_API", "0").lower() in {"1", "true", "yes"}
+LOCAL_BOT_API = os.getenv("LOCAL_BOT_API", "0").strip().lower() in {"1", "true", "yes"}
 LOCAL_BOT_API_URL = os.getenv("LOCAL_BOT_API_URL", "http://127.0.0.1:8081").rstrip("/")
 LOCAL_API_CONTAINER = os.getenv("LOCAL_API_CONTAINER", "telegram-bot-api")
 # How long to wait for the local Bot API to log in to Telegram (flood waits can take minutes).
@@ -44,6 +44,8 @@ BOT_API_REQUEST_TIMEOUT = int(os.getenv("BOT_API_REQUEST_TIMEOUT", "120"))
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "1900" if LOCAL_BOT_API else "50"))
 MAX_INPUT_MB = int(os.getenv("MAX_INPUT_MB", "1900" if LOCAL_BOT_API else "20"))
 SEND_PART_MB = int(os.getenv("SEND_PART_MB", "1800" if LOCAL_BOT_API else "45"))
+# A part must never be bigger than the upload limit, whatever the variables say.
+SEND_PART_MB = min(SEND_PART_MB, int(MAX_UPLOAD_MB * 0.95))
 MAX_PART_HOURS = float(os.getenv("MAX_PART_HOURS", "48"))     # one mp3 never longer than this
 # SINGLE_FILE=1: all batches are joined and sent as ONE mp3 at the end (split only if it
 # exceeds MAX_PART_HOURS / SEND_PART_MB). SINGLE_FILE=0: every batch is sent as soon as it is ready.
