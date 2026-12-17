@@ -65,6 +65,18 @@ def self_ping():
 threading.Thread(target=keep_api_running, daemon=True).start()
 threading.Thread(target=self_ping, daemon=True).start()
 
+# This container always runs the Local Bot API, so force the matching settings
+# before bot.py reads them (wrong dashboard variables can no longer break this).
+os.environ.update({
+    "LOCAL_BOT_API": "1",
+    "LOCAL_BOT_API_URL": "http://127.0.0.1:8081",
+    "SEND_PART_MB": "1800",
+    "MAX_PART_HOURS": "1000000",
+    "BATCH_CHUNKS": "2400000000000",
+})
+os.environ.pop("MAX_UPLOAD_MB", None)
+os.environ.pop("MAX_INPUT_MB", None)
+
 import bot  # noqa: E402
 from telegram.ext import ExtBot  # noqa: E402
 
